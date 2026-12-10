@@ -93,11 +93,13 @@ flag_false = dict(required=False, is_flag=True, flag_value=False)
         dir_okay=False,
         resolve_path=True,
     ),
-    default=None
+    default=None,
 )
 @click.option("--verbose", required=False, is_flag=True)
 @click.option("--limit", required=False, type=int, default=0)
 @click.option("--dispatch-clear", required=False, type=int, default=10)
+@click.option("--retry-count", required=False, type=int, default=5)
+@click.option("--retry-timeout", required=False, type=int, default=150)
 @click.option("--vertical-direction", required=False, type=str)
 @click.option("--analysis-category", required=False, type=str)
 @click.option("--model-units", required=False, multiple=True, type=str)
@@ -135,6 +137,8 @@ def run(
     verbose: bool,
     limit: int,
     dispatch_clear: int,
+    retry_count: int,
+    retry_timeout: int,
     **options,
 ) -> None:
 
@@ -194,6 +198,14 @@ def run(
         for name, value in parameters.items():
             LUSASSession.LOGGER(f"\t{name}: {value}")
 
+    # kill lusas
+    def kill_lusas(reason: str) -> None:
+        LUSASSession.LOGGER(f"Killing LUSAS Modeller: {reason}")
+        taskkill = subprocess.run(["taskkill.exe", "/f", "/t", "/im", "lusas_m.exe"])
+        if taskkill.returncode != 0:
+            LUSASSession.LOGGER(f"LUSAS termination error: {taskkill.returncode}")
+        time.sleep(5)
+
     # process ie models
     LUSASSession.IE_FOLDER = ie_directory
     LUSASSession.FE_FOLDER = fe_directory
@@ -204,28 +216,28 @@ def run(
     LUSASSession.set_fe_parameters(parameters)
     dispatch_count = 0
     for model in tqdm(ie_models, desc="IE Models"):
-        # Create lusas Session
-        try:
-            session = LUSASSession.from_ie_model(model)
-            session.assign_loadcase()
-            session.save_results()
-            session.save_model()
-        except Exception as ex:
-            LUSASSession.LOGGER(
-                f"FAILED: {model}\nException: {ex}"
-            )
+        # loop through retry count
+        for i in range(0, retry_count):
+            try:
+                # Process model
+                session = LUSASSession.from_ie_model(model)
+                session.assign_loadcase()
+                session.save_results()
+                session.save_model()
+                break
+            except Exception as ex:
+                # Log failure and kill lusas
+                LUSASSession.LOGGER(f"FAILED: {model}\nException: {ex}")
+                kill_lusas("system exception")
+            # Tidy up data, sleep, and kill lusas again
+            LUSASSession.tidy_up(model)
+            time.sleep((i + 1) * retry_timeout)
+            kill_lusas(f"preparing for retry {i + 1}")
+
         # Kill off any lusas modelleres still running
         dispatch_count += 1
         if dispatch_count % dispatch_clear == 0:
-            LUSASSession.LOGGER(
-                f"Killing LUSAS Modeller at dispatch count: {dispatch_count}"
-            )
-            taskkill = subprocess.run(
-                ["taskkill.exe", "/f", "/t", "/im", "lusas_m.exe"]
-            )
-            if taskkill.returncode != 0:
-                LUSASSession.LOGGER(f"LUSAS termination error: {taskkill.returncode}")
-            time.sleep(5)
+            kill_lusas(f"dispatch count {dispatch_count}")
 
 
 if __name__ == "__main__":
