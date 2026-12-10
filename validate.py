@@ -150,11 +150,11 @@ def validate(
 
     # generate headers checks
     header_checks = [
-        ("IE Folder", f"ie: {ie_directory}"),
-        ("FE Folder", f"fe: {fe_directory}"),
-        ("Loadcase Folder", f"loadcase: {loadcase_directory}"),
-        ("Results Folder", f"results: {result_directory}"),
-        ("Features Folder", f"features: {feature_directory}"),
+        ("IE Folder", f"ie: {ie_directory.lower()}"),
+        ("FE Folder", f"fe: {fe_directory.lower()}"),
+        ("Loadcase Folder", f"loadcase: {loadcase_directory.lower()}"),
+        ("Results Folder", f"results: {result_directory.lower()}"),
+        ("Features Folder", f"features: {feature_directory.lower()}"),
         ("Number of models", f"found {len(ie_models)} potential ie models to process"),
     ]
     for key in parameters:
