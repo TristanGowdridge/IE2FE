@@ -1,6 +1,7 @@
 import os
 import re
 import subprocess
+import sys
 
 import click
 from tqdm import tqdm
@@ -99,7 +100,11 @@ def batch(
     for options in tqdm(runs, desc="Runs"):
         run_options = [item for option in options.items() for item in option]
         run = subprocess.run(
-            (["python", "run.py"] + run_options + (["--verbose"] if verbose else []))
+            (
+                [sys.executable, "run.py"]
+                + run_options
+                + (["--verbose"] if verbose else [])
+            )
         )
         if run.returncode != 0:
             print(
