@@ -54,7 +54,10 @@ def create_schema_document(
                     "name": "IE2FE",
                     "version": "v1.0",
                     "source": "https://github.com/tristanGowdridge/IE2FE",
-                    "parameters": parameters,
+                    "parameters": {
+                        key: f"{value}".lower() if isinstance(value, bool) else value
+                        for key, value in parameters.items()
+                    },
                 }
             ],
             "environment": {
