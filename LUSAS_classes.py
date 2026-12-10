@@ -255,10 +255,13 @@ class LUSASSession(ABC):
             os.remove(fe_path)
             LUSASSession.print_diagnostics(f"Removed FE file: {fe_path}")
         # Remove results and feature files
-        for output_dir in [LUSASSession.RESULTS_FOLDER, LUSASSession.FEATURES_FOLDER]:
+        for output_dir, separator in [
+            (LUSASSession.RESULTS_FOLDER, "_"),
+            (LUSASSession.FEATURES_FOLDER, "-"),
+        ]:
             for dir, _, files in os.walk(output_dir, topdown=True, followlinks=False):
                 for file in files:
-                    if file.startswith(model_name):
+                    if file.startswith(f"{model_name}{separator}"):
                         remove_path = join(dir, file)
                         os.remove(remove_path)
                         LUSASSession.print_diagnostics(
