@@ -168,8 +168,8 @@ def create_eigen_mode_feature(
 
     return {
         "name": scenario_name,
-        "type": "eigenMode",
-        "variant": {"name": variation},
+        "type": {"name": "eigenMode"},
+        "variant": variation,
         "naturalFrequency": {"unit": "Hz", "value": natural_frequency},
         "modeShape": {
             "coordinates": {
@@ -193,9 +193,18 @@ def create_eigen_mode_feature(
             },
             "values": {
                 "unit": "m",
-                "x": {"indices": {"start": 0, "end": len(x_val)}, "vector": x_val},
-                "y": {"indices": {"start": 0, "end": len(y_val)}, "vector": y_val},
-                "z": {"indices": {"start": 0, "end": len(z_val)}, "vector": z_val},
+                "x": {
+                    "indices": {"start": 0, "end": len(x_val)},
+                    "vector": [{"real": val, "imaginary": 0.0} for val in x_val],
+                },
+                "y": {
+                    "indices": {"start": 0, "end": len(y_val)},
+                    "vector": [{"real": val, "imaginary": 0.0} for val in y_val],
+                },
+                "z": {
+                    "indices": {"start": 0, "end": len(z_val)},
+                    "vector": [{"real": val, "imaginary": 0.0} for val in z_val],
+                },
             },
         },
     }
