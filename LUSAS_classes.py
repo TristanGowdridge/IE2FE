@@ -233,6 +233,40 @@ class LUSASSession(ABC):
         if LUSASSession.VERBOSE:
             LUSASSession.LOGGER(message)
 
+    @classmethod
+    def tidy_up(cls, filename: str) -> None:
+        LUSASSession.print_diagnostics(f"Attempting file tidy for {filename}")
+        # Check file exists
+        ie_path = join(LUSASSession.IE_FOLDER, filename)
+        if not exists(ie_path):
+            LUSASSession.print_diagnostics(f"FAILED: no model file at {ie_path}.")
+            return
+        # Load model name
+        model_name = None
+        with open(ie_path, "r") as f:
+            ie_model = json.load(f)
+            model_name = ie_model["name"]
+        if model_name is None:
+            LUSASSession.print_diagnostics(f"FAILED: no model name for {filename}")
+            return
+        # Remove fe file
+        fe_path = join(LUSASSession.FE_FOLDER, f"{model_name}.mdl")
+        if exists(fe_path):
+            os.remove(fe_path)
+            LUSASSession.print_diagnostics(f"Removed FE file: {fe_path}")
+        # Remove results and feature files
+        for output_dir in [LUSASSession.RESULTS_FOLDER, LUSASSession.FEATURES_FOLDER]:
+            for dir, _, files in os.walk(output_dir, topdown=True, followlinks=False):
+                for file in files:
+                    if file.startswith(model_name):
+                        remove_path = join(dir, file)
+                        os.remove(remove_path)
+                        LUSASSession.print_diagnostics(
+                            f"Removed output file: {remove_path}"
+                        )
+        # Finish
+        LUSASSession.print_diagnostics(f"Finished clearing up files for {model_name}")
+
     def __init__(self, filename: str):
         """
         Initialise a LUSAS session with the given IE path and project name.
@@ -758,7 +792,11 @@ class LUSASSession(ABC):
 
         # Save data
         def results_path(type: str) -> str:
-            return join(LUSASSession.RESULTS_FOLDER, type, f"{self.model_name}_{type.lower()}.txt")
+            return join(
+                LUSASSession.RESULTS_FOLDER,
+                type,
+                f"{self.model_name}_{type.lower()}.txt",
+            )
 
         feature_writer = FeatureWriter(
             self.model_name, self.model_population, 0, LUSASSession.FE_PARAMETERS
