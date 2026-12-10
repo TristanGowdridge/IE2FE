@@ -46,6 +46,8 @@ virtual_path = dict(
 @click.option("--verbose", required=False, is_flag=True)
 @click.option("--limit", required=False, type=int, default=0)
 @click.option("--dispatch-clear", required=False, type=int, default=10)
+@click.option("--retry-count", required=False, type=int, default=5)
+@click.option("--retry-timeout", required=False, type=int, default=150)
 def batch(
     base_directory: str,
     ie_directory: str,
@@ -58,6 +60,8 @@ def batch(
     verbose: bool,
     limit: int,
     dispatch_clear: int,
+    retry_count: int,
+    retry_timeout: int,
 ) -> None:
 
     # create run parameters
@@ -80,6 +84,8 @@ def batch(
             for option, value in [
                 ("limit", limit),
                 ("dispatch-clear", dispatch_clear),
+                ("retry-count", retry_count),
+                ("retry-timeout", retry_timeout),
             ]
         }
 
